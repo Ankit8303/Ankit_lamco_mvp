@@ -9,6 +9,10 @@
   color: var(--secondary);
   justify-content: space-between;
 }
+.wallet-section {
+  margin-left: 12px;
+}
+
 
 .h-menu {
   gap: 2rem;

@@ -6,6 +6,8 @@ import useHeaderColor from "../../hooks/useHeaderColor";
 import OutsideClickHandler from "react-outside-click-handler";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth0 } from "@auth0/auth0-react";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useAccount } from "wagmi";
 import ProfileMenu from "../ProfileMenu/ProfileMenu";
 import AddPropertyModal from "../AddPropertyModal/AddPropertyModal";
 import useAuthCheck from "../../hooks/useAuthCheck.jsx";
@@ -16,6 +18,7 @@ const Header = () => {
   const headerColor = useHeaderColor();
   const [modalOpened, setModalOpened] = useState(false);
   const { loginWithPopup, isAuthenticated, user, logout } = useAuth0();
+  const { address, isConnected } = useAccount();
   const { validateLogin } = useAuthCheck();
 
   const handleAddPropertyClick = () => {
@@ -25,18 +28,12 @@ const Header = () => {
   };
 
   useEffect(() => {
-    // Create user in the database after login
     const createUser = async () => {
       if (isAuthenticated && user) {
         try {
-          // Send the Auth0 user data to your backend
           const response = await axios.post(
             "https://real-estate-server-depi.vercel.app/api/user/register",
-            {
-              // name: user.name,
-              email: user.email,
-              // auth0Id: user.sub,  // Auth0 user ID
-            }
+            { email: user.email }
           );
           console.log("User created/exists:", response.data);
         } catch (error) {
@@ -44,48 +41,53 @@ const Header = () => {
         }
       }
     };
-
     createUser();
   }, [isAuthenticated, user]);
 
   return (
     <section className="h-wrapper" style={{ background: headerColor }}>
       <div className="flexCenter innerWidth paddings h-container">
-        {/* logo */}
         <Link to="/">
           <img src="./logo.png" alt="logo" width={100} />
         </Link>
 
-        {/* menu */}
-        <OutsideClickHandler
-          onOutsideClick={() => {
-            setMenuOpened(false);
-          }}
-        >
-          <div
-            // ref={menuRef}
-            className="flexCenter h-menu"
-            style={getMenuStyles(menuOpened)}
-          >
+        <OutsideClickHandler onOutsideClick={() => setMenuOpened(false)}>
+          <div className="flexCenter h-menu" style={getMenuStyles(menuOpened)}>
             <NavLink to="/">Home</NavLink>
             <NavLink to="/properties">Properties</NavLink>
             <NavLink to="/contact">Contact</NavLink>
 
-            {/* add property */}
             <div onClick={handleAddPropertyClick}>Add Property</div>
             <AddPropertyModal opened={modalOpened} setOpened={setModalOpened} />
-            {/* login button */}
+
             {!isAuthenticated ? (
               <button className="button" onClick={loginWithPopup}>
                 Login
               </button>
             ) : (
-              <ProfileMenu user={user} logout={logout} />
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  marginLeft: "15px",
+                }}
+              >
+                <ProfileMenu user={user} logout={logout} />
+                <ConnectButton
+                  label={
+                    isConnected
+                      ? `${address.slice(0, 6)}...${address.slice(-4)}`
+                      : "Connect Wallet"
+                  }
+                  showBalance={false}
+                  accountStatus="address"
+                />
+              </div>
             )}
           </div>
         </OutsideClickHandler>
 
-        {/* for medium and small screens */}
         <div
           className="menu-icon"
           onClick={() => setMenuOpened((prev) => !prev)}
